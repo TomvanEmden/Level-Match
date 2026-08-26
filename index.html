@@ -209,6 +209,7 @@ const STOPS = [
   {t:60,  label:'Intimate', color:'--c4', weight:600, track:'-0.03em'},
 ];
 const RANGE_MAX = 60; // top of the named Hug..Intimate scale
+const ANYTHING_CEILING = 75; // sentinel above Intimate — "Anything" goes further than any named stop
 
 // The main slider has exactly 8 fixed stops (indices 0–7) — no in-between
 // positions — so it's never ambiguous which one you've landed on.
@@ -231,7 +232,7 @@ function stopsForValue(v){
   for(let i=0;i<STOPS.length-1;i++){ if(c>=STOPS[i].t && c<=STOPS[i+1].t) return [STOPS[i],STOPS[i+1],(c-STOPS[i].t)/(STOPS[i+1].t-STOPS[i].t)]; }
   return [STOPS[0],STOPS[0],0];
 }
-function labelFor(v){ const [a,b,t]=stopsForValue(v); return t<0.5?a.label:b.label; }
+function labelFor(v){ if(v>RANGE_MAX) return 'Anything'; const [a,b,t]=stopsForValue(v); return t<0.5?a.label:b.label; }
 function colorFor(v){ const [a,b,t]=stopsForValue(v); return lerpColor(cssVar(a.color),cssVar(b.color),t); }
 function rangeLabel(min,max){ return min===max ? labelFor(min) : `${labelFor(min)} – ${labelFor(max)}`; }
 // Maps a 0–60 "level" value onto the main slider's 0–100% track, so the gold
@@ -286,12 +287,12 @@ function bothActive(){ return want && remote.want; }
 //   involving it are shown as a range rather than silently collapsed.
 // - "Anything" is a fully open, non-explicit interval spanning the whole scale.
 function myInterval(){
-  if(mode==='anything') return {lo:0, hi:RANGE_MAX, explicit:false};
+  if(mode==='anything') return {lo:0, hi:ANYTHING_CEILING, explicit:false};
   if(mode==='surprise') return {lo:rangeMin, hi:rangeMax, explicit:true};
   return {lo:0, hi:level, explicit:false};
 }
 function remoteInterval(){
-  if(remote.mode==='anything') return {lo:0, hi:RANGE_MAX, explicit:false};
+  if(remote.mode==='anything') return {lo:0, hi:ANYTHING_CEILING, explicit:false};
   if(remote.mode==='surprise') return {lo:remote.min, hi:remote.max, explicit:true};
   return {lo:0, hi:remote.level, explicit:false};
 }
@@ -346,8 +347,12 @@ function renderCenter(){
     narrowBtn.style.display = outcome.isRange ? 'block' : 'none';
 
     const mid = (outcome.min+outcome.max)/2;
-    if(prevOutcome!==null && wasMatched && mid!==prevOutcome){
-      flashShift(mid>prevOutcome ? 'up' : 'down');
+    // Only call out *decreases* — an increase can happen simply because you
+    // stopped being the limiting factor, and visibly celebrating that can
+    // read as pressure on your partner ("they want more now"). The number
+    // itself always updates either way; only the animated cue is one-sided.
+    if(prevOutcome!==null && wasMatched && mid < prevOutcome){
+      flashShift('down');
     }
     prevOutcome = mid;
   } else {
