@@ -91,15 +91,14 @@
   #sliderWrap{width:100%; max-width:420px; padding:0 6px;}
   #track{ position:relative; height:54px; display:flex; align-items:center; }
   #trackLine{ position:absolute; left:0; right:0; height:4px; border-radius:4px; top:50%; transform:translateY(-50%);
-    background:linear-gradient(90deg,var(--hairline) 0%, var(--hairline) 4%, var(--c0) 6%,var(--c1) 19%,var(--c2) 33%,var(--c3) 46%,var(--c4) 60%, var(--surprise) 61%, var(--surprise) 80%, var(--ink) 81%, var(--ink) 100%);
+    background:linear-gradient(90deg,var(--hairline) 0%, var(--hairline) 6%, var(--c0) 8%,var(--c1) 27%,var(--c2) 43%,var(--c3) 57%,var(--c4) 72%, var(--surprise) 73%, var(--surprise) 88%, var(--ink) 89%, var(--ink) 100%);
     opacity:.55; }
   #commonBand{ position:absolute; height:4px; border-radius:4px; top:50%; transform:translateY(-50%); background:var(--gold); opacity:0; transition:left .3s, width .3s, opacity .3s; }
-  #thumb{ position:absolute; top:50%; width:26px; height:26px; border-radius:50%; background:var(--ink); transform:translate(-50%,-50%); box-shadow:0 0 0 6px rgba(242,237,233,0.08), 0 2px 10px rgba(0,0,0,.4); z-index:2; }
+  #thumb{ position:absolute; top:50%; width:26px; height:26px; border-radius:50%; background:var(--ink); transform:translate(-50%,-50%); box-shadow:0 0 0 6px rgba(242,237,233,0.08), 0 2px 10px rgba(0,0,0,.4); z-index:2; transition:left .18s ease, background-color .18s ease; }
   #partnerMark{ position:absolute; top:50%; width:10px; height:10px; border-radius:50%; background:var(--muted); transform:translate(-50%,-50%); border:2px solid var(--bg); opacity:0; transition:left .3s, opacity .3s; z-index:1; }
   #range{ position:absolute; inset:0; width:100%; height:100%; opacity:0; margin:0; cursor:pointer; z-index:3; }
   #ticks{ position:relative; height:14px; margin-top:6px; padding:0 2px; }
   .tick{ position:absolute; top:0; font-size:9px; letter-spacing:.03em; text-transform:uppercase; color:var(--muted); white-space:nowrap; transform:translateX(-50%); }
-  .tick:first-child{ transform:translateX(0); }
   .tick:last-child{ transform:translateX(-100%); }
 
   /* surprise-me range picker */
@@ -149,7 +148,7 @@
 <body>
 <div id="app">
   <div id="status">
-    <div class="statusleft"><span id="dot"></span><span id="statusText">Not paired</span></div>
+    <div class="statusleft" id="statusLeft" style="cursor:pointer;"><span id="dot"></span><span id="statusText">Not paired</span></div>
     <button id="unpairBtn" style="display:none;">Unpair</button>
   </div>
 
@@ -171,10 +170,10 @@
       <div id="commonBand"></div>
       <div id="partnerMark"></div>
       <div id="thumb"></div>
-      <input id="range" type="range" min="0" max="100" value="0" step="1">
+      <input id="range" type="range" min="0" max="7" value="0" step="1">
     </div>
     <div id="ticks">
-      <span class="tick" style="left:0%">Hug</span><span class="tick" style="left:15%">Cuddle</span><span class="tick" style="left:30%">Dance</span><span class="tick" style="left:45%">Kiss</span><span class="tick" style="left:60%">Intimate</span><span class="tick" style="left:70%">🎲</span><span class="tick" style="left:90%">∞</span>
+      <span class="tick" style="left:14.29%">Hug</span><span class="tick" style="left:28.57%">Cuddle</span><span class="tick" style="left:42.86%">Dance</span><span class="tick" style="left:57.14%">Kiss</span><span class="tick" style="left:71.43%">Intimate</span><span class="tick" style="left:85.71%">🎲</span><span class="tick" style="left:100%">∞</span>
     </div>
   </div>
 
@@ -209,9 +208,21 @@ const STOPS = [
   {t:45,  label:'Kiss',     color:'--c3', weight:530, track:'-0.02em'},
   {t:60,  label:'Intimate', color:'--c4', weight:600, track:'-0.03em'},
 ];
-const RANGE_MAX = 60;          // top of the named Hug..Intimate scale
-const SURPRISE_START = 61;     // 61–80: "Surprise me" (pick a range)
-const ANYTHING_START = 81;     // 81–100: "Anything" (no boundaries at all)
+const RANGE_MAX = 60; // top of the named Hug..Intimate scale
+
+// The main slider has exactly 8 fixed stops (indices 0–7) — no in-between
+// positions — so it's never ambiguous which one you've landed on.
+const IDX_OFF=0, IDX_HUG=1, IDX_CUDDLE=2, IDX_DANCE=3, IDX_KISS=4, IDX_INTIMATE=5, IDX_SURPRISE=6, IDX_ANYTHING=7;
+const LEVEL_OF_IDX = [null, 0, 15, 30, 45, 60, null, null];
+const LABEL_OF_IDX = ['Not right now','Hug','Cuddle','Dance','Kiss','Intimate','Surprise me','Anything'];
+function idxPercent(idx){ return (idx/7)*100; }
+function idxColor(idx){
+  if(idx===IDX_OFF) return 'var(--muted)';
+  if(idx===IDX_SURPRISE) return 'var(--surprise)';
+  if(idx===IDX_ANYTHING) return 'var(--ink)';
+  return colorFor(LEVEL_OF_IDX[idx]);
+}
+
 const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 function hexToRgb(hex){hex=hex.replace('#','');return [0,2,4].map(i=>parseInt(hex.substr(i,2),16));}
 function lerpColor(a,b,t){ const pa=hexToRgb(a), pb=hexToRgb(b); return `rgb(${Math.round(pa[0]+(pb[0]-pa[0])*t)},${Math.round(pa[1]+(pb[1]-pa[1])*t)},${Math.round(pa[2]+(pb[2]-pa[2])*t)})`; }
@@ -223,58 +234,35 @@ function stopsForValue(v){
 function labelFor(v){ const [a,b,t]=stopsForValue(v); return t<0.5?a.label:b.label; }
 function colorFor(v){ const [a,b,t]=stopsForValue(v); return lerpColor(cssVar(a.color),cssVar(b.color),t); }
 function rangeLabel(min,max){ return min===max ? labelFor(min) : `${labelFor(min)} – ${labelFor(max)}`; }
+// Maps a 0–60 "level" value onto the main slider's 0–100% track, so the gold
+// outcome band lines up with the Hug..Intimate stops (idx 1..5) exactly.
+function levelToPercent(lvl){ return ((1 + (lvl/RANGE_MAX)*4)/7)*100; }
 
-function paintMine(v){
-  surpriseWrap.style.display = (v>=SURPRISE_START && v<ANYTHING_START) ? 'block' : 'none';
+function paintMine(idx){
+  surpriseWrap.style.display = (idx===IDX_SURPRISE) ? 'block' : 'none';
+  const pct = idxPercent(idx);
+  const color = idxColor(idx);
 
-  if(v===0){
-    thumb.style.left='0%'; thumb.style.background='var(--muted)';
-    myOrb.style.background='var(--muted)'; myOrb.style.boxShadow='none';
-    myVal.textContent='Not right now';
-    if(!bothActive()){
-      levelLabel.classList.remove('range-mode');
-      levelLabel.textContent='Not right now';
-      levelLabel.style.color='var(--muted)'; levelLabel.style.fontWeight=400; levelLabel.style.letterSpacing='0em';
-    }
-    return;
-  }
+  thumb.style.left = pct+'%';
+  thumb.style.background = color;
+  myOrb.style.background = color;
+  myOrb.style.boxShadow = idx===IDX_OFF ? 'none' : `0 0 8px ${color}`;
+  myVal.textContent = LABEL_OF_IDX[idx];
 
-  if(v>=ANYTHING_START){
-    thumb.style.left=v+'%'; thumb.style.background='var(--ink)';
-    myOrb.style.background='var(--ink)'; myOrb.style.boxShadow='0 0 8px var(--ink)';
-    myVal.textContent='Anything';
-    if(!bothActive()){
-      levelLabel.classList.remove('range-mode');
-      levelLabel.textContent='Anything';
-      levelLabel.style.color='var(--ink)'; levelLabel.style.fontWeight=500; levelLabel.style.letterSpacing='0em';
-    }
-    return;
-  }
+  if(idx===IDX_SURPRISE) updateRangeUI();
 
-  if(v>=SURPRISE_START){
-    thumb.style.left=v+'%'; thumb.style.background='var(--surprise)';
-    myOrb.style.background='var(--surprise)'; myOrb.style.boxShadow='0 0 8px var(--surprise)';
-    myVal.textContent='Surprise me';
-    updateRangeUI();
-    if(!bothActive()){
-      levelLabel.classList.remove('range-mode');
-      levelLabel.textContent='Surprise me';
-      levelLabel.style.color='var(--surprise)'; levelLabel.style.fontWeight=500; levelLabel.style.letterSpacing='0em';
-    }
-    return;
-  }
-
-  const [a,b,t]=stopsForValue(v);
-  const weight = Math.round(a.weight+(b.weight-a.weight)*t);
-  const track = parseFloat(a.track)+(parseFloat(b.track)-parseFloat(a.track))*t;
-  const color = colorFor(v);
-  thumb.style.left=v+'%'; thumb.style.background=color;
-  myOrb.style.background=color; myOrb.style.boxShadow=`0 0 8px ${color}`;
-  myVal.textContent=labelFor(v);
   if(!bothActive()){
     levelLabel.classList.remove('range-mode');
-    levelLabel.textContent=labelFor(v);
-    levelLabel.style.color=color; levelLabel.style.fontWeight=weight; levelLabel.style.letterSpacing=track+'em';
+    levelLabel.textContent = LABEL_OF_IDX[idx];
+    levelLabel.style.color = color;
+    if(idx>=IDX_HUG && idx<=IDX_INTIMATE){
+      const [a,b,t] = stopsForValue(LEVEL_OF_IDX[idx]);
+      levelLabel.style.fontWeight = Math.round(a.weight+(b.weight-a.weight)*t);
+      levelLabel.style.letterSpacing = (parseFloat(a.track)+(parseFloat(b.track)-parseFloat(a.track))*t)+'em';
+    } else {
+      levelLabel.style.fontWeight = idx===IDX_OFF ? 400 : 500;
+      levelLabel.style.letterSpacing = '0em';
+    }
   }
 }
 
@@ -289,15 +277,23 @@ function updateRangeUI(){
 }
 
 function bothActive(){ return want && remote.want; }
-function myBounds(){
-  if(mode==='anything') return [0, RANGE_MAX];
-  if(mode==='surprise') return [rangeMin, rangeMax];
-  return [level, level];
+
+// Each side's choice becomes an interval of "what I'm happy with":
+// - a plain level (e.g. "Dance") means anything up to and including that —
+//   the same as the original single-slider design, so two plain picks just
+//   collapse to the lower one, no range shown.
+// - "Surprise me" is an *explicit* range someone actually chose, so overlaps
+//   involving it are shown as a range rather than silently collapsed.
+// - "Anything" is a fully open, non-explicit interval spanning the whole scale.
+function myInterval(){
+  if(mode==='anything') return {lo:0, hi:RANGE_MAX, explicit:false};
+  if(mode==='surprise') return {lo:rangeMin, hi:rangeMax, explicit:true};
+  return {lo:0, hi:level, explicit:false};
 }
-function remoteBounds(){
-  if(remote.mode==='anything') return [0, RANGE_MAX];
-  if(remote.mode==='surprise') return [remote.min, remote.max];
-  return [remote.level, remote.level];
+function remoteInterval(){
+  if(remote.mode==='anything') return {lo:0, hi:RANGE_MAX, explicit:false};
+  if(remote.mode==='surprise') return {lo:remote.min, hi:remote.max, explicit:true};
+  return {lo:0, hi:remote.level, explicit:false};
 }
 
 // Nothing about the partner's exact level/range is ever shown unless there's
@@ -324,31 +320,30 @@ function renderCenter(){
   const active = bothActive();
   let outcome = null;
   if(active){
-    const [aMin,aMax] = myBounds();
-    const [bMin,bMax] = remoteBounds();
-    const oMin = Math.max(aMin,bMin), oMax = Math.min(aMax,bMax);
-    if(oMin<=oMax) outcome = {min:oMin, max:oMax};
+    const A = myInterval(), B = remoteInterval();
+    const lo = Math.max(A.lo,B.lo), hi = Math.min(A.hi,B.hi);
+    if(lo<=hi) outcome = {min:lo, max:hi, isRange:(A.explicit||B.explicit) && lo!==hi};
   }
 
   if(outcome){
-    const isRange = outcome.min !== outcome.max;
     meetLabel.textContent = 'You both want';
     const color = 'var(--gold)';
-    levelLabel.classList.toggle('range-mode', isRange);
-    levelLabel.textContent = rangeLabel(outcome.min, outcome.max);
+    levelLabel.classList.toggle('range-mode', outcome.isRange);
+    levelLabel.textContent = outcome.isRange ? rangeLabel(outcome.min, outcome.max) : labelFor(outcome.max);
     levelLabel.style.color = color;
-    if(!isRange){
-      const [a,b,t] = stopsForValue(outcome.min);
+    if(!outcome.isRange){
+      const [a,b,t] = stopsForValue(outcome.max);
       levelLabel.style.fontWeight = Math.round(a.weight+(b.weight-a.weight)*t);
       levelLabel.style.letterSpacing = (parseFloat(a.track)+(parseFloat(b.track)-parseFloat(a.track))*t)+'em';
     } else {
       levelLabel.style.fontWeight = 500; levelLabel.style.letterSpacing = '0em';
     }
-    commonBand.style.left = outcome.min+'%';
-    commonBand.style.width = (outcome.max-outcome.min)+'%'; commonBand.style.opacity='1';
+    const pctMin = levelToPercent(outcome.min), pctMax = levelToPercent(outcome.max);
+    commonBand.style.left = pctMin+'%';
+    commonBand.style.width = (pctMax-pctMin)+'%'; commonBand.style.opacity='1';
     partnerOrb.style.background = color; partnerOrb.style.boxShadow = `0 0 8px ${color}`;
-    partnerVal.textContent = rangeLabel(outcome.min, outcome.max);
-    narrowBtn.style.display = isRange ? 'block' : 'none';
+    partnerVal.textContent = outcome.isRange ? rangeLabel(outcome.min, outcome.max) : labelFor(outcome.max);
+    narrowBtn.style.display = outcome.isRange ? 'block' : 'none';
 
     const mid = (outcome.min+outcome.max)/2;
     if(prevOutcome!==null && wasMatched && mid!==prevOutcome){
@@ -365,7 +360,7 @@ function renderCenter(){
     } else {
       meetLabel.textContent = '';
     }
-    paintMine(level);
+    paintMine(idx);
     commonBand.style.opacity = '0';
     partnerMark.style.opacity = '0';
     partnerOrb.style.background = remote.want && !want ? 'var(--surface-2)' : 'var(--hairline)';
@@ -383,7 +378,7 @@ function renderCenter(){
 }
 
 /* ---------- state ---------- */
-let want=false, level=0;
+let idx=0, want=false, level=0;
 let mode='level';        // 'level' | 'surprise' | 'anything'
 let rangeMin=0, rangeMax=RANGE_MAX; // used when mode === 'surprise'
 let remote={want:false, mode:'level', level:0, min:0, max:RANGE_MAX, seen:false};
@@ -398,12 +393,13 @@ const surpriseWrap=el('surpriseWrap'), rangeMinInput=el('rangeMinInput'), rangeM
 
 paintMine(0); renderCenter();
 
-/* ---------- slider (0 = off, 1–80 = Hug → Intimate, 81–100 = Surprise me) ---------- */
+/* ---------- slider: 8 fixed stops, no in-between positions ---------- */
 range.addEventListener('input', ()=>{
-  level = +range.value;
-  want = level > 0;
-  mode = level >= ANYTHING_START ? 'anything' : (level >= SURPRISE_START ? 'surprise' : 'level');
-  paintMine(level);
+  idx = +range.value;
+  want = idx > IDX_OFF;
+  mode = idx===IDX_ANYTHING ? 'anything' : (idx===IDX_SURPRISE ? 'surprise' : 'level');
+  level = (mode==='level' && want) ? LEVEL_OF_IDX[idx] : 0;
+  paintMine(idx);
   renderCenter();
   pushState();
 });
@@ -438,7 +434,9 @@ function pushState(){
       : mode==='anything' && want
       ? {want, mode:'anything', ts:Date.now()}
       : {want, mode:'level', level, ts:Date.now()};
-    fetch(`${DB}/pairs/${code}/${role}.json`, {method:'PUT', body:JSON.stringify(payload)}).catch(()=>{});
+    fetch(`${DB}/pairs/${code}/${role}.json`, {method:'PUT', body:JSON.stringify(payload)})
+      .then(res=>{ if(!res.ok) statusText.textContent = `Sync failed (${res.status}) — check Firebase rules`; })
+      .catch(()=>{ statusText.textContent = "Can't reach the database — check your connection"; });
   }, 80);
 }
 
@@ -469,6 +467,7 @@ function handleAsk(askData){
 function subscribe(){
   if(!dbReady()){ statusText.textContent='Set up config.js first'; return; }
   if(es){ es.close(); }
+  connectFailCount = 0;
   es = new EventSource(`${DB}/pairs/${code}.json`);
   const otherSlot = role==='a' ? 'b' : 'a';
   function applyFull(data){
@@ -493,9 +492,35 @@ function subscribe(){
       if(data.ask){ handleAsk(data.ask); }
     }
   });
-  es.onerror = ()=> setConnected(false);
+  es.onerror = ()=>{
+    setConnected(false);
+    connectFailCount++;
+    // Firebase's streaming connection can drop (backgrounded tab, phone
+    // sleep, network switch) without the browser auto-retrying reliably on
+    // mobile. Force a fresh reconnect rather than sitting stuck — but after
+    // several failures in a row, this is probably a real config problem
+    // (wrong URL, unpublished rules), not a dropped connection, so say so.
+    if(connectFailCount>=4){
+      statusText.textContent = "Can't reach the database — check config.js and Firebase rules";
+      return;
+    }
+    if(es){ es.close(); }
+    clearTimeout(reconnectTimer);
+    reconnectTimer = setTimeout(()=>{ if(paired) subscribe(); }, 1500);
+  };
   es.onopen = ()=> { setConnected(true); pushState(); };
 }
+let reconnectTimer=null;
+let connectFailCount=0;
+
+// Mobile browsers frequently suspend the streaming connection when the app
+// is backgrounded or the screen locks, and don't always resume it cleanly.
+// Re-subscribe whenever the app becomes visible/online again.
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState==='visible' && paired) subscribe();
+});
+window.addEventListener('online', ()=>{ if(paired) subscribe(); });
+window.addEventListener('pageshow', ()=>{ if(paired) subscribe(); });
 
 function startPairedSession(newCode, newRole){
   code=newCode; role=newRole; paired=true;
@@ -555,34 +580,83 @@ function extractCode(raw){
   return s.replace(/-/g,'');
 }
 
+function buildPairUrl(codeVal){ return `${location.origin}${location.pathname}?code=${codeVal}`; }
+
+async function shareOrCopy(url, btn){
+  if(navigator.share){
+    try{ await navigator.share({url}); return; }catch(e){ /* cancelled — fall through to copy as backup */ }
+  }
+  try{
+    await navigator.clipboard.writeText(url);
+    if(btn){ const old=btn.textContent; btn.textContent='Copied!'; setTimeout(()=>{ btn.textContent=old; }, 1600); }
+  }catch(e){ /* clipboard unavailable — the link text under the QR is the fallback */ }
+}
+
+function pairingCardHtml(codeVal, title, sub){
+  return `
+    <div id="modalTitle">${title}</div>
+    <div id="modalSub">${sub}</div>
+    <div id="qrBox"><div id="qrcode"></div></div>
+    <div id="codeText">Code: ${codeVal}</div>
+    <div class="modalRow">
+      <button class="modalBtn primary" id="shareLinkBtn">Share link</button>
+      <button class="modalBtn" id="copyLinkBtn">Copy link</button>
+    </div>
+  `;
+}
+function wirePairingCard(codeVal){
+  const url = buildPairUrl(codeVal);
+  new QRCode(el('qrcode'), {text:url, width:220, height:220, correctLevel:QRCode.CorrectLevel.M});
+  el('shareLinkBtn').onclick = ()=> shareOrCopy(url, el('shareLinkBtn'));
+  el('copyLinkBtn').onclick = ()=> shareOrCopy(url, el('copyLinkBtn'));
+}
+
 function flowCreate(){
   const newCode = (crypto.randomUUID ? crypto.randomUUID() : (Date.now()+'-'+Math.random().toString(36).slice(2))).replace(/-/g,'');
-  const pairUrl = `${location.origin}${location.pathname}?code=${newCode}`;
-  showModal(`
-    <div id="modalTitle">Have them scan this</div>
-    <div id="modalSub">Once, in person. Any camera app works — it'll open the page and fill in the code automatically. This pairs your phones for good.</div>
-    <div id="qrBox"><div id="qrcode"></div></div>
-    <div id="codeText">Can't scan? Have them type: ${newCode}</div>
-    <button class="modalBtn primary" id="doneBtn">Done</button>
-  `);
-  new QRCode(el('qrcode'), {text:pairUrl, width:220, height:220, correctLevel:QRCode.CorrectLevel.M});
+  showModal(pairingCardHtml(newCode, 'Have them scan this — or send the link', 'Once, in person or remotely. Any camera app works, or just share the link directly. This pairs your phones for good.')
+    + `<button class="modalBtn primary" id="doneBtn" style="margin-top:14px; width:100%;">Done</button>`);
+  wirePairingCard(newCode);
   el('doneBtn').onclick = ()=>{ startPairedSession(newCode, 'a'); hideModal(); };
 }
 
+let joinAsA = false;
 function flowJoin(){
   showModal(`
     <div id="modalTitle">Scan their code</div>
-    <div id="modalSub">Point your camera at their screen, or type the code.</div>
+    <div id="modalSub">Point your camera at their screen, paste a link, or type the code.</div>
     <video id="video" autoplay playsinline muted></video>
-    <input id="manualCode" placeholder="or type the code">
+    <input id="manualCode" placeholder="paste link or code">
     <div class="modalRow"><button class="modalBtn primary" id="submitCode">Connect</button></div>
+    <div id="recoveryToggle" style="margin-top:14px; font-size:12px; color:var(--muted); cursor:pointer;">
+      <span id="recoveryText">Not the original pairing? If you're re-joining as the one who first created it, tap here.</span>
+    </div>
   `);
-  startScanning(data=>{ stopScan(); startPairedSession(extractCode(data), 'b'); hideModal(); });
+  joinAsA = false;
+  el('recoveryToggle').onclick = ()=>{
+    joinAsA = !joinAsA;
+    el('recoveryText').textContent = joinAsA
+      ? "✓ Rejoining as the original creator. Tap again to undo."
+      : "Not the original pairing? If you're re-joining as the one who first created it, tap here.";
+  };
+  startScanning(data=>{ stopScan(); startPairedSession(extractCode(data), joinAsA ? 'a' : 'b'); hideModal(); });
   el('submitCode').onclick = ()=>{
     const v = extractCode(el('manualCode').value);
-    if(v){ stopScan(); startPairedSession(v, 'b'); hideModal(); }
+    if(v){ stopScan(); startPairedSession(v, joinAsA ? 'a' : 'b'); hideModal(); }
   };
 }
+
+// Lets someone who's already paired re-view and re-share their pairing at
+// any time — so a partner whose phone loses the pairing (cleared storage,
+// reinstalled, new phone) can rejoin the *same* ongoing pairing instead of
+// starting completely over.
+function viewPairing(){
+  if(!paired) return;
+  showModal(pairingCardHtml(code, 'Your pairing', `You're slot ${role.toUpperCase()}. If your partner's phone ever loses this pairing, send them this link again — they'll rejoin automatically, no fresh setup needed.`)
+    + `<button class="modalBtn" id="closeViewBtn" style="margin-top:14px; width:100%;">Close</button>`);
+  wirePairingCard(code);
+  el('closeViewBtn').onclick = hideModal;
+}
+el('statusLeft').addEventListener('click', ()=>{ if(paired) viewPairing(); });
 
 // If someone opened this page via a pairing link (scanned with their
 // ordinary camera app, outside the in-app scanner), pick up the code from
