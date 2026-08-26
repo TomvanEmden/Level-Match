@@ -1,6 +1,6 @@
 {
-  "name": "Signal",
-  "short_name": "Signal",
+  "name": "Level-Match",
+  "short_name": "Level-Match",
   "description": "A private, wordless way to signal what you want.",
   "start_url": "./index.html",
   "scope": "./",

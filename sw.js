@@ -1,4 +1,4 @@
-const CACHE = 'signal-v6';
+const CACHE = 'signal-v7';
 const SHELL = ['./', './index.html', './manifest.json', './icon.svg', './config.js'];
 
 self.addEventListener('install', e => {

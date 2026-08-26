@@ -1,4 +1,4 @@
-# Signal
+# Level-Match
 
 A wordless way for two people to indicate what they want, right now — and to see where their wants overlap, even when they're not in the same room.
 
