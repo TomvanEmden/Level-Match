@@ -1,0 +1,14 @@
+{
+  "name": "Signal",
+  "short_name": "Signal",
+  "description": "A private, wordless way to signal what you want.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#17121C",
+  "theme_color": "#17121C",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
