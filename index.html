@@ -544,16 +544,28 @@ connectBtn.addEventListener('click', ()=>{
   el('joinBtn').onclick=flowJoin;
 });
 
+function extractCode(raw){
+  // Accepts a bare code, or a full pairing URL with ?code=..., and returns just the code.
+  const s = raw.trim();
+  try{
+    const u = new URL(s);
+    const c = u.searchParams.get('code');
+    if(c) return c.replace(/-/g,'');
+  }catch(e){ /* not a URL, fall through */ }
+  return s.replace(/-/g,'');
+}
+
 function flowCreate(){
   const newCode = (crypto.randomUUID ? crypto.randomUUID() : (Date.now()+'-'+Math.random().toString(36).slice(2))).replace(/-/g,'');
+  const pairUrl = `${location.origin}${location.pathname}?code=${newCode}`;
   showModal(`
     <div id="modalTitle">Have them scan this</div>
-    <div id="modalSub">Once, in person. This pairs your phones for good.</div>
+    <div id="modalSub">Once, in person. Any camera app works — it'll open the page and fill in the code automatically. This pairs your phones for good.</div>
     <div id="qrBox"><div id="qrcode"></div></div>
     <div id="codeText">Can't scan? Have them type: ${newCode}</div>
     <button class="modalBtn primary" id="doneBtn">Done</button>
   `);
-  new QRCode(el('qrcode'), {text:newCode, width:220, height:220, correctLevel:QRCode.CorrectLevel.M});
+  new QRCode(el('qrcode'), {text:pairUrl, width:220, height:220, correctLevel:QRCode.CorrectLevel.M});
   el('doneBtn').onclick = ()=>{ startPairedSession(newCode, 'a'); hideModal(); };
 }
 
@@ -565,12 +577,32 @@ function flowJoin(){
     <input id="manualCode" placeholder="or type the code">
     <div class="modalRow"><button class="modalBtn primary" id="submitCode">Connect</button></div>
   `);
-  startScanning(data=>{ stopScan(); startPairedSession(data.replace(/-/g,''), 'b'); hideModal(); });
+  startScanning(data=>{ stopScan(); startPairedSession(extractCode(data), 'b'); hideModal(); });
   el('submitCode').onclick = ()=>{
-    const v = el('manualCode').value.trim().replace(/-/g,'');
+    const v = extractCode(el('manualCode').value);
     if(v){ stopScan(); startPairedSession(v, 'b'); hideModal(); }
   };
 }
+
+// If someone opened this page via a pairing link (scanned with their
+// ordinary camera app, outside the in-app scanner), pick up the code from
+// the URL and offer to join — but never override an existing pairing.
+(function checkUrlForCode(){
+  const urlCode = new URLSearchParams(location.search).get('code');
+  if(!urlCode) return;
+  history.replaceState({}, '', location.pathname); // scrub it so a refresh doesn't re-trigger
+  if(paired) return; // already paired; don't disrupt it
+  showModal(`
+    <div id="modalTitle">Join this pairing?</div>
+    <div id="modalSub">Someone shared a pairing code with you.</div>
+    <div class="modalRow">
+      <button class="modalBtn primary" id="joinUrlBtn">Join</button>
+      <button class="modalBtn" id="cancelUrlBtn">Cancel</button>
+    </div>
+  `);
+  el('joinUrlBtn').onclick = ()=>{ startPairedSession(extractCode(urlCode), 'b'); hideModal(); };
+  el('cancelUrlBtn').onclick = hideModal;
+})();
 
 let scanning=false, scanStream=null;
 function startScanning(onResult){

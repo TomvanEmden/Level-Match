@@ -55,7 +55,7 @@ Then on both phones: open the URL → browser share menu → **Add to Home Scree
 
 ## Pairing (once, in person)
 1. One person taps **Pair with partner → Create a pairing**, shows the QR (or the short code beneath it).
-2. The other taps **Pair with partner → Join a pairing**, scans it (or types the code).
+2. The other scans it with **any camera app** — their regular phone camera works fine now, not just the in-app scanner — which opens the page and offers to join automatically. Or they tap **Pair with partner → Join a pairing** inside the app and scan/type it there.
 3. Done — permanently paired. Neither of you needs to do this again unless you tap **Unpair**.
 
 ## Using it apart
